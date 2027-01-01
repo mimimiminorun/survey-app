@@ -34,6 +34,7 @@ button:hover,.open:hover{filter:brightness(1.14)}:is(button,select):focus-visibl
 h2{font-size:18px;margin:30px 0 4px}
 .line{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.line>div:first-child{flex:1 1 260px}.line p{margin:0;font-size:14px;color:var(--dim)}.line select{max-width:100%;font-size:16px}
 .seg{display:flex;background:var(--key);border-radius:6px}.seg button{background:none;padding:0 13px}.seg [aria-pressed=true]{background:#f4f2e8;color:#14211b;font-weight:700}
+#stock{flex:1 1 100%;max-width:560px;margin:0;padding:0;list-style:none}#stock li{display:flex;align-items:center;gap:10px;min-height:46px;border-top:1px solid var(--line)}#stock .n{flex:1}#stock .n i{font-style:normal;font-size:12.5px;font-weight:700;background:#f4f2e8;color:#14211b;border-radius:3px;padding:1px 7px;margin-left:8px;white-space:nowrap}#stock .z{font-variant-numeric:tabular-nums;color:var(--dim)}#stock .del{min-width:64px;padding:0 12px;font-size:14px}#stock .in{font-size:13px;color:var(--dim);padding:0 12px}.del[data-sure]{background:#f7d9d2!important;color:#4a1108!important;font-weight:700}
 #mres{padding:0 0 14px}#mres table{border-collapse:collapse;width:100%;max-width:560px;font-size:15px}#mres :is(td,th){padding:6px 10px 6px 0;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}#mres th{font-weight:400;font-size:13px;color:var(--dim);border:0}#mres :is(td,th):first-child{text-align:left}#mres p{margin:10px 0}#mres .r{display:flex;gap:10px;flex-wrap:wrap}
 footer{margin-top:22px;font-size:13px;color:var(--dim)}#ver{display:block;margin-top:4px}
 #play{position:fixed;inset:0;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}#play iframe{width:100%;height:100%;border:0;display:block}
@@ -55,14 +56,14 @@ footer{margin-top:22px;font-size:13px;color:var(--dim)}#ver{display:block;margin
     <div class="line"><div><b>この端末の速さ</b><p id="mnote">いちばん重い場面を数秒ずつ動かして、合う画質を調べます。</p></div><button id="measure" type="button">測る</button></div>
     <div id="mres" hidden></div>
     <div class="line"><div><b>映像プログラム</b><p id="enote"></p></div><select id="eng" aria-label="使う映像プログラム"></select></div>
-    <div class="line"><div><b>保存</b><p id="snote"></p></div></div>
+    <div class="line"><div><b>保存</b><p id="snote"></p></div><ul id="stock" aria-label="保存している物"></ul></div>
   </section>
   <footer>映像は模擬の結果を絵にした物で、予想の確率ではありません。データはこの端末の中だけに保存し、どこにも送りません。<span id="ver"></span></footer>
 </div>
 <div id="play" hidden><div id="wait"><p id="wmsg"></p><div id="bar"><i></i></div><button id="back" type="button">一覧へ戻る</button></div></div>
 <div id="drop" hidden><p>ここで放すと読み込みます</p></div>
 
-<script>window.RP_VER="2027-01-01f";window.RP_SW=1</script>
+<script>window.RP_VER="2027-01-01k";window.RP_SW=1</script>
 <script>/* ZIP の読み取り（書庫をまるごと開かず、要る所だけを切り出す。30MBのレースデータでも、メモリに載るのは使う分だけ） */
 window.KZip = (() => {
   'use strict';
@@ -161,7 +162,7 @@ window.KRun = (() => {
 
   const say = (m, bad) => { $('msg').hidden = !m; $('msg').textContent = m || ''; $('msg').classList.toggle('bad', !!bad); if (m) $('msg').scrollIntoView({ block: 'nearest' }); };
   const wait = (m, cls = '') => { $('wait').hidden = !m; $('wait').className = cls; $('wmsg').textContent = m || ''; };
-  const engine = () => engines.find(e => e.man.build === LS.get('engine')) || engines[0]; // engines は新しい順
+  const lost = new Set(), gone = new Set(), engine = () => { const L = engines.filter(e => !lost.has(e.id)); return L.find(e => e.man.build === LS.get('engine')) || L[0]; }; // engines は新しい順。lost=読み出せなかった物、gone=消した物
 
   /* ---- 取り込み ---- */
   /* 送れる大きさに分けたファイル（〈名前〉_分割1of5.keiba）は、そろった所でつなぐ。何回かに分けて選んでもよい */
@@ -174,17 +175,24 @@ window.KRun = (() => {
   async function take(files) {
     if (busy || !files.length) return; busy = true; const ok = []; let err = '';
     for (const q of join(files)) { let f = q; try {
-      f = whole(q); say('「' + f.name + '」を確かめています'); const z = await KZip.open(f), man = await z.json('player.json').catch(() => null);
+      f = whole(q); say('「' + f.name + '」を確かめています'); { const n = f.name; f = Object.assign(await copy(f), { name: n }); } const z = await KZip.open(f), man = await z.json('player.json').catch(() => null);
       if (!man || man.format !== 'race-player-pack') throw KZip.bad('「' + f.name + '」は、このアプリのデータではありません。名前の終わりが .keiba のファイルを選んでください。');
       if (man.api > API) throw KZip.bad('「' + man.name + '」は、新しいアプリ用のデータです。先にアプリを新しくしてください。');
       await z.check(x => say('「' + man.name + '」を確かめています ' + Math.round(x * 100) + '%'));
       const id = man.kind === 'engine' ? 'engine@' + man.build : 'race@' + man.id, had = (await KStore.all()).some(p => p.id === id);
-      await KStore.put({ id, man, blob: new Blob([f], { type: 'application/zip' }), at: Date.now() });
+      await KStore.put({ id, man, blob: f, at: Date.now(), own: 1 }); lost.delete(id); gone.delete(id);
       if (man.kind === 'engine') LS.set('engine', null);
       ok.push('「' + man.name + '」を' + (had || (man.kind === 'engine' && engines.length) ? '新しくしました' : '入れました'));
     } catch (e) { console.error(e); err = e.kp ? e.message : /quota/i.test(e.name + e.message) ? '端末の空きが足りず、保存できませんでした。使わないレースを消してから、もう一度お試しください。' : '「' + f.name + '」を読み込めませんでした。' + e.message; } }
     if (ok.length) { await KStore.persist(); }
     busy = false; await refresh(); await tidy(); say([...ok, err].filter(Boolean).join('。') || '', !!err);
+  }
+  /* 選んだファイルは、中身を写してから保存する。ファイルのまま保存すると、元のファイルを消した時に読めなくなる */
+  const copy = async f => new Blob([await f.arrayBuffer()], { type: 'application/zip' });
+  /* 前の版のアプリで入れた物も、1度だけ中身を写し直す。読み出せない物は、入れ直しを頼む */
+  async function settle() {
+    let n = 0; for (const p of await KStore.all()) { try { if (p.own) await p.blob.slice(0, 4).arrayBuffer(); else { const blob = await copy(p.blob); if (!gone.has(p.id)) { await KStore.put({ ...p, blob, own: 1 }); n++; } } } catch (e) { if (/quota/i.test(e.name + e.message)) break; console.warn(p.id, e); lost.add(p.id); n++; } }
+    if (n) await refresh();
   }
   /* 映像プログラムは新しい3つだけを残す（前の版へ戻せるように） */
   async function tidy() { const e = (await KStore.all()).filter(p => p.man.kind === 'engine').sort((a, b) => (a.man.build < b.man.build ? 1 : -1)); for (const p of e.slice(3)) await KStore.del(p.id); if (e.length > 3) await refresh(); }
@@ -204,20 +212,31 @@ window.KRun = (() => {
     $('qnote').textContent = { auto: '重い時だけ、自動で細かさを下げます。', hi: '画面の細かさいっぱいで描きます。電池の減りと発熱が増えます。', std: '自動で下げず、いつも同じ細かさで描きます。', lite: '細かさと影を減らして、軽く動かします。' }[q];
     $('measure').disabled = !E || !races.length;
     $('eng').replaceChildren(new Option(E ? '自動（いちばん新しい版）' : 'まだ入っていません', ''), ...engines.map(e => new Option(e.man.build + ' 版', e.man.build))); $('eng').value = LS.get('engine') && E ? E.man.build : ''; $('enote').textContent = E ? '使っている版: ' + E.man.build + (E.man.note ? '（' + E.man.note + '）' : '') : '';
-    offline();
-    const sum = [...races, ...engines.filter(e => e !== inner)].reduce((a, p) => a + p.blob.size, 0); KStore.persisted().then(p => { $('snote').textContent = KStore.kept ? '使っている容量 ' + MB(sum) + '。' + (p ? 'この端末に残し続ける設定になっています。' : IOS && !ALONE ? 'Safari のままだと、しばらく使わない間に消える事があります。ホーム画面に追加して使ってください。' : '端末の空きが少なくなると消える事があります。元のファイルは残しておいてください。') : 'この開き方では保存できないため、閉じるとレースが消えます。'; });
+    offline(); stock(E);
+    const sum = [...races, ...engines.filter(e => e !== inner)].reduce((a, p) => a + p.blob.size, 0); KStore.persisted().then(p => { $('snote').textContent = KStore.kept ? '使っている容量 ' + MB(sum) + '。アプリに入れた後は、ダウンロードした元の .keiba ファイルを消しても再生できます。' + (p ? 'この端末に残し続ける設定になっています。' : IOS && !ALONE ? 'Safari のままだと、しばらく使わない間に消える事があります。ホーム画面に追加して使ってください。' : '端末の空きが少なくなると、入れたデータが消える事があります。その時は、もう一度入れてください。') : 'この開き方では保存できないため、閉じるとレースが消えます。'; });
   }
   /* 電波の無い所へ出かける前に、要る物が全部この端末にあるかを見せる */
   async function offline() {
     const web = !!window.RP_SW, no = [], scr = !web || (await caches.match('./', { ignoreSearch: true }).catch(() => null)), B = $('off');
-    if (web && IOS && !ALONE) no.push('ホーム画面に追加し、そのアイコンから開いた方に、データを入れてください'); else { if (!KStore.kept) no.push('この開き方では、端末に保存できません'); if (!scr) no.push('画面の保存が終わっていません。電波のある所で、少し待つか開き直してください'); if (!engine()) no.push('映像プログラムが入っていません'); if (!races.length) no.push('レースデータが入っていません'); }
+    if (web && IOS && !ALONE) no.push('ホーム画面に追加し、そのアイコンから開いた方に、データを入れてください'); else { if (!KStore.kept) no.push('この開き方では、端末に保存できません'); if (!scr) no.push('画面の保存が終わっていません。電波のある所で、少し待つか開き直してください'); if (!engine()) no.push('映像プログラムが入っていません'); if (!races.length) no.push('レースデータが入っていません'); for (const p of [...races, ...engines]) if (lost.has(p.id)) no.push('「' + p.man.name + '」を読み出せません。もう一度入れてください'); }
     B.className = no.length ? '' : 'ok'; B.replaceChildren(el('b', '', no.length ? '電波のない所で見る準備が、まだです' : '電波のない所でも見られます'), no.length ? no.join('。') + '。' : '入っているレース: ' + races.map(r => r.man.name).join('、') + '。' + (web ? '出かける前に、機内モードにして1度再生すると確かめられます。' : '')); B.hidden = false;
+  }
+  /* 保存している物の一覧。映像プログラムの版とレースを、大きさを見て1つずつ消せる */
+  function stock(E) {
+    const row = (p, name, tag, after) => { const d = el('li'), t = el('span', 'n', name); if (lost.has(p.id)) tag = '読み出せません'; if (tag) t.append(el('i', '', tag)); d.append(t, el('span', 'z', p === inner ? '' : MB(p.blob.size)), p === inner ? el('span', 'in', 'アプリの中') : eraser(p, name, after)); return d; }, own = engines.filter(e => e !== inner);
+    $('stock').replaceChildren(...engines.map(e => row(e, '映像 ' + e.man.build + ' 版', e === E ? '使用中' : '', own.length === 1 && !inner ? '消すと再生できません。消す' : '')), ...races.map(r => row(r, r.man.name, '')));
+  }
+  /* 「消す」は2回押しで消える */
+  function eraser(p, name, sure) {
+    const x = el('button', 'del', '消す'); x.type = 'button'; x.setAttribute('aria-label', name + 'を消す');
+    x.onclick = async () => { if (!x.dataset.sure) { x.dataset.sure = 1; x.textContent = sure || '本当に消す'; setTimeout(() => { if (x.isConnected) { delete x.dataset.sure; x.textContent = '消す'; } }, 4000); return; } const was = engine(); gone.add(p.id); await KStore.del(p.id); if (p.man.kind === 'engine' && LS.get('engine') === p.man.build) LS.set('engine', null); await refresh(); const E = engine(); say('「' + name + '」を消しました' + (p.man.kind === 'engine' && was === p && E ? '。' + E.man.build + ' 版を使います' : '')); };
+    return x;
   }
   const note = (a, b) => { const e = el('div', 'none'); e.append(el('b', '', a), b); return e; };
   function card(r) {
     const m = r.man, d = el('article', 'race'), g = el('button', 'go'), t = el('div'), c = el('canvas'); g.type = 'button'; t.append(el('span', 'gp', [m.group, m.day].filter(Boolean).join('　')), el('h3', '', m.name), el('p', 'cond', m.cond), el('p', 'sub', m.heads + '頭　模擬' + m.runs + '回')); if (m.badge) t.append(el('span', 'tag', m.badge));
     const caps = el('div', 'caps'); caps.setAttribute('aria-hidden', 'true'); for (const w of m.waku || []) { const i = el('i'); i.style.background = CAP[w] || '#999'; caps.append(i); } g.append(t, c, caps); g.setAttribute('aria-label', m.name + 'を見る'); g.onclick = () => play(r);
-    const x = el('button', 'del', '消す'); x.type = 'button'; x.setAttribute('aria-label', m.name + 'を一覧から消す'); x.onclick = async () => { if (x.dataset.sure) { await KStore.del(r.id); await refresh(); say('「' + m.name + '」を消しました'); } else { x.dataset.sure = 1; x.textContent = '本当に消す'; setTimeout(() => { if (x.isConnected) { delete x.dataset.sure; x.textContent = '消す'; } }, 4000); } };
+    const x = eraser(r, m.name);
     d.append(g, x); requestAnimationFrame(() => course(c, m)); return d;
   }
   /* コースの形（上から見た線）。黄色い点が決勝線、白い点が発走 */
@@ -262,6 +281,7 @@ window.KRun = (() => {
     const was = LS.get('running'); LS.set('running', null);
     if (was) tip('前回は、再生の途中で終わりました', '映像が重くて止まった時は、画質を「軽い」にすると動きやすくなります。', '画質を「軽い」にする', () => { LS.set('q', 'lite'); $('tip').hidden = true; show(); });
     else if (IOS && !ALONE && location.protocol === 'https:') tip('ホーム画面に追加してお使いください', 'アドレス欄の右の「…」→「共有」→「ホーム画面に追加」の順に押します（「共有」は四角から上向きの矢印の印。「Webアプリとして開く」はオンのまま）。次からはアイコンから全画面で開き、電波のない所でも見られます。データは、追加した後のアイコンの方で入れてください。');
+    settle().catch(e => console.warn(e));
   }).catch(e => { console.error(e); say('保存した物を読み出せませんでした。' + e.message, true); });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); tip('アプリとして入れられます', 'デスクトップのアイコンから、ブラウザの枠なしで開けるようになります。', 'アプリとして入れる', async () => { e.prompt(); await e.userChoice; $('tip').hidden = true; }); });
   $('ver').textContent = 'アプリ ' + (window.RP_VER || '') + '版'; window.RP = { take, play: id => play(races.find(r => r.man.id === id) || races[0]), close, get box() { return box; }, get races() { return races; }, get engines() { return engines; }, ready: first };

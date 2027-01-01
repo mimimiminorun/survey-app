@@ -1,5 +1,5 @@
 /* 通信なしでも開けるように、入れ物（この画面）を端末に置く。開く時は端末の物をすぐ出し、裏で新しい物を取って、次に開く時から使う */
-const V = 'rp-2027-01-01f-e5411cfa', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const V = 'rp-2027-01-01k-9ee70afa', FILES = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 addEventListener('install', e => { e.waitUntil(caches.open(V).then(c => c.addAll(FILES.map(f => new Request(f, { cache: 'reload' })))).then(() => skipWaiting())); });
 addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(n => n.startsWith('rp-') && n !== V).map(n => caches.delete(n)))).then(() => clients.claim())); });
 addEventListener('fetch', e => {

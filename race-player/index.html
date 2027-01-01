@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>模擬レース プレーヤー</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#10201a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="模擬レース">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-180.png">
+<style>:root{color-scheme:dark;--bg:#10201a;--ink:#fbf9f2;--dim:#b9c4ba;--key:#21382e;--line:rgba(255,255,255,.14);--gold:#ffe14d;--turf:#2f7a3b;--num:"Barlow Condensed","DIN Condensed","Arial Narrow","Helvetica Neue",Arial,sans-serif}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{margin:0;color:var(--ink);background:var(--bg);font:16px/1.55 "Hiragino Sans","Yu Gothic UI","Noto Sans JP","IPAGothic",sans-serif;-webkit-tap-highlight-color:transparent}
+#home{max-width:1080px;margin:auto;padding:calc(env(safe-area-inset-top) + 18px) calc(env(safe-area-inset-right) + 16px) calc(env(safe-area-inset-bottom) + 24px) calc(env(safe-area-inset-left) + 16px)}
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:16px}
+h1{font-size:25px;line-height:1.2;margin:0;letter-spacing:.01em}h1 span{font-weight:400;font-size:17px;margin-left:.45em;color:var(--dim)}
+button,select,.open{font:inherit;color:var(--ink);background:var(--key);border:0;border-radius:6px;min-height:44px;padding:0 16px;cursor:pointer;white-space:nowrap}
+button:hover,.open:hover{filter:brightness(1.14)}:is(button,select):focus-visible,.open:focus-within{outline:3px solid var(--gold);outline-offset:2px}
+.open{position:relative;display:inline-flex;align-items:center;gap:8px;background:var(--gold);color:#17201b;font-weight:700}.open input{position:absolute;width:1px;height:1px;opacity:0}
+#msg{margin:0 0 14px;padding:10px 14px;border-radius:6px;background:#f4f2e8;color:#14211b;font-weight:600}#msg.bad{background:#f7d9d2;color:#4a1108}
+#tip{margin:0 0 16px;padding:14px 16px;border:1px solid var(--line);border-radius:8px}#tip b{display:block;margin-bottom:4px}#tip p{margin:0;color:var(--dim)}#tip button{margin-top:10px}
+#off{margin:14px 0 0;padding:10px 14px;border-radius:6px;border:1px solid #c98b2b;color:var(--dim)}#off b{display:block;color:#f3c777}#off.ok{border-color:#3f9a4c}#off.ok b{color:#9fdcaa}
+#list{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:12px}
+.race{position:relative;border-radius:10px;overflow:hidden;background:#1a3a26}
+.race .go{display:grid;grid-template-columns:minmax(0,1fr) 132px;gap:4px 8px;width:100%;height:100%;min-height:150px;padding:14px 10px 12px 16px;background:none;border-radius:10px;text-align:left;white-space:normal;align-content:space-between}
+.race h3{margin:0;font-size:25px;line-height:1.2}.race .gp{font-size:13px;color:#d8e6d3}.race .cond{margin:3px 0 0;font-size:15px;word-break:keep-all}.race .sub{margin:0;font-size:14px;color:#d8e6d3}.race .tag{display:inline-block;background:#f4f2e8;color:#14211b;font-size:12.5px;font-weight:700;border-radius:3px;padding:1px 7px;margin-top:7px}
+.race canvas{grid-row:1/3;grid-column:2;width:132px;height:118px;align-self:center}.race .caps{display:flex;gap:2px;align-self:end}.race .caps i{width:100%;max-width:11px;height:13px;border-radius:2px 2px 1px 1px;flex:1}
+.race .del{position:absolute;right:0;bottom:0;min-height:44px;padding:0 12px;font-size:13px;background:none;color:#cfe0cb}
+.none{padding:30px 18px;border:1px dashed var(--line);border-radius:10px;color:var(--dim);grid-column:1/-1}.none b{display:block;color:var(--ink);font-size:18px;margin-bottom:4px}
+h2{font-size:18px;margin:30px 0 4px}
+.line{display:flex;align-items:center;justify-content:space-between;gap:10px 18px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.line>div:first-child{flex:1 1 260px}.line p{margin:0;font-size:14px;color:var(--dim)}.line select{max-width:100%;font-size:16px}
+.seg{display:flex;background:var(--key);border-radius:6px}.seg button{background:none;padding:0 13px}.seg [aria-pressed=true]{background:#f4f2e8;color:#14211b;font-weight:700}
+#mres{padding:0 0 14px}#mres table{border-collapse:collapse;width:100%;max-width:560px;font-size:15px}#mres :is(td,th){padding:6px 10px 6px 0;text-align:right;font-variant-numeric:tabular-nums;border-top:1px solid var(--line)}#mres th{font-weight:400;font-size:13px;color:var(--dim);border:0}#mres :is(td,th):first-child{text-align:left}#mres p{margin:10px 0}#mres .r{display:flex;gap:10px;flex-wrap:wrap}
+footer{margin-top:22px;font-size:13px;color:var(--dim)}#ver{display:block;margin-top:4px}
+#play{position:fixed;inset:0;background:var(--bg);padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left)}#play iframe{width:100%;height:100%;border:0;display:block}
+#wait{position:absolute;inset:0;z-index:2;display:grid;place-content:center;justify-items:center;gap:18px;background:var(--bg);text-align:center;padding:24px}#wait p{margin:0;font-size:18px;max-width:30em}#bar{width:min(300px,70vw);height:6px;border-radius:3px;background:var(--key);overflow:hidden}#bar i{display:block;height:100%;width:30%;background:var(--gold);animation:go 1.3s infinite ease-in-out}@keyframes go{0%{transform:translateX(-100%)}100%{transform:translateX(330%)}}
+#wait.thin{background:none;pointer-events:none;align-content:start;padding-top:calc(env(safe-area-inset-top) + 60px)}#wait.thin p{background:#10201ae6;padding:10px 18px;border-radius:6px}#wait.thin :is(#bar,button){display:none}#wait.err #bar{display:none}
+#drop{position:fixed;inset:0;display:grid;place-items:center;background:#10201ae0;border:4px dashed var(--gold);font-size:24px;font-weight:700;pointer-events:none}
+@media(prefers-reduced-motion:reduce){#bar i{animation:none;width:100%;opacity:.5}}
+@media(max-width:520px){h1{font-size:22px}h1 span{font-size:15px}.open{padding:0 13px}.seg{width:100%}.seg button{flex:1;padding:0 4px}}
+</style></head>
+<body>
+<div id="home">
+  <header><h1>模擬レース<span>プレーヤー</span></h1><label class="open" id="open"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M12 3v12m0 0l-5-5m5 5l5-5M4 17v3h16v-3" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>データを開く<input type="file" id="file" multiple></label></header>
+  <p id="msg" role="status" hidden></p>
+  <section id="tip" hidden></section>
+  <main id="list" aria-label="レースの一覧"></main>
+  <p id="off" hidden></p>
+  <section id="set"><h2>再生の設定</h2>
+    <div class="line"><div><b>画質</b><p id="qnote"></p></div><div class="seg" id="q" role="group" aria-label="画質"></div></div>
+    <div class="line"><div><b>この端末の速さ</b><p id="mnote">いちばん重い場面を数秒ずつ動かして、合う画質を調べます。</p></div><button id="measure" type="button">測る</button></div>
+    <div id="mres" hidden></div>
+    <div class="line"><div><b>映像プログラム</b><p id="enote"></p></div><select id="eng" aria-label="使う映像プログラム"></select></div>
+    <div class="line"><div><b>保存</b><p id="snote"></p></div></div>
+  </section>
+  <footer>映像は模擬の結果を絵にした物で、予想の確率ではありません。データはこの端末の中だけに保存し、どこにも送りません。<span id="ver"></span></footer>
+</div>
+<div id="play" hidden><div id="wait"><p id="wmsg"></p><div id="bar"><i></i></div><button id="back" type="button">一覧へ戻る</button></div></div>
+<div id="drop" hidden><p>ここで放すと読み込みます</p></div>
+
+<script>window.RP_VER="2027-01-01e";window.RP_SW=1</script>
+<script>/* ZIP の読み取り（書庫をまるごと開かず、要る所だけを切り出す。30MBのレースデータでも、メモリに載るのは使う分だけ） */
+window.KZip = (() => {
+  'use strict';
+  const T = new Uint32Array(256).map((_, n) => { let c = n; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; return c >>> 0; });
+  const crc = b => { let c = 0xffffffff; for (let i = 0; i < b.length; i++) c = T[(c ^ b[i]) & 255] ^ (c >>> 8); return (c ^ 0xffffffff) >>> 0; };
+  const bad = m => Object.assign(new Error(m), { kp: true });
+  async function open(blob) {
+    const n = blob.size, k0 = Math.max(0, n - 65557), tail = new DataView(await blob.slice(k0).arrayBuffer());
+    let e = tail.byteLength - 22; while (e >= 0 && tail.getUint32(e, true) !== 0x06054b50) e--;
+    if (e < 0) { const h = n > 3 ? new DataView(await blob.slice(0, 4).arrayBuffer()).getUint32(0, true) : 0; throw bad(h === 0x04034b50 ? 'ファイルが途中で切れています。もう一度ダウンロードしてください。' : 'このアプリのデータではありません。名前の終わりが .keiba のファイルを選んでください。'); }
+    const count = tail.getUint16(e + 10, true), size = tail.getUint32(e + 12, true), off = tail.getUint32(e + 16, true);
+    if (off + size > n) throw bad('ファイルが途中で切れています。もう一度ダウンロードしてください。');
+    const cd = await blob.slice(off, off + size).arrayBuffer(), v = new DataView(cd), dec = new TextDecoder(), E = new Map();
+    for (let i = 0, p = 0; i < count; i++) {
+      if (v.getUint32(p, true) !== 0x02014b50) throw bad('ファイルの目次が壊れています。もう一度ダウンロードしてください。');
+      const nl = v.getUint16(p + 28, true), xl = v.getUint16(p + 30, true), cl = v.getUint16(p + 32, true);
+      E.set(dec.decode(new Uint8Array(cd, p + 46, nl)), { m: v.getUint16(p + 10, true), crc: v.getUint32(p + 16, true), c: v.getUint32(p + 20, true), s: v.getUint32(p + 24, true), o: v.getUint32(p + 42, true) }); p += 46 + nl + xl + cl;
+    }
+    async function read(name) { // 無い名前なら null
+      const q = E.get(name); if (!q) return null;
+      const h = new DataView(await blob.slice(q.o, q.o + 30).arrayBuffer()), a = q.o + 30 + h.getUint16(26, true) + h.getUint16(28, true), part = blob.slice(a, a + q.c);
+      return q.m === 0 ? part.arrayBuffer() : new Response(part.stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    }
+    return {
+      names: [...E.keys()], has: n => E.has(n), read, text: async n => { const b = await read(n); return b && dec.decode(b); }, json: async n => { const b = await read(n); return b && JSON.parse(dec.decode(b)); },
+      /* 全部の中身を照合する（届く途中で欠けた・化けたファイルを、再生の途中ではなく、取り込む時に見つける） */
+      async check(step) { let done = 0, all = 0; for (const q of E.values()) all += q.c; for (const [n, q] of E) { const b = new Uint8Array(await read(n).catch(() => new ArrayBuffer(0))); if (b.length !== q.s || crc(b) !== q.crc) throw bad('ファイルの中身が壊れています（' + n + '）。もう一度ダウンロードしてください。'); done += q.c; if (step) step(done / all); } },
+    };
+  }
+  return { open, bad };
+})();
+</script>
+<script>/* 取り込んだファイルの置き場（端末の中の IndexedDB）。使えない環境では、閉じるまでの間だけ覚える */
+window.KStore = (() => {
+  'use strict';
+  let db = null, mem = null;
+  const ready = new Promise(ok => { const no = () => { if (!db) { mem = mem || new Map(); ok(false); } }; try { const o = indexedDB.open('race-player', 1); o.onupgradeneeded = () => o.result.createObjectStore('packs', { keyPath: 'id' }); o.onerror = o.onblocked = no; o.onsuccess = () => { db = o.result; db.onversionchange = () => db.close(); ok(true); }; setTimeout(no, 6000); } catch { no(); } });
+  const run = async (mode, f) => { await ready; return new Promise((ok, ng) => { const x = db.transaction('packs', mode), q = f(x.objectStore('packs')); x.oncomplete = () => ok(q.result); x.onerror = x.onabort = () => ng(x.error || new Error('保存できませんでした')); }); };
+  return {
+    ready, get kept() { return !mem; },
+    all: async () => { await ready; return mem ? [...mem.values()] : run('readonly', s => s.getAll()); },
+    put: async o => { await ready; if (mem) { mem.set(o.id, o); return; } await run('readwrite', s => s.put(o)); },
+    del: async id => { await ready; if (mem) { mem.delete(id); return; } await run('readwrite', s => s.delete(id)); },
+    /* 端末の空きが減っても消されないように頼む（通るかは端末が決める） */
+    persist: async () => { try { return !!(navigator.storage && navigator.storage.persist && (await navigator.storage.persist())); } catch { return false; } },
+    persisted: async () => { try { return !!(await navigator.storage.persisted()); } catch { return false; } },
+  };
+})();
+</script>
+<script>/* 映像プログラム（engine）とレースデータ（race）を組み合わせて、枠（iframe）の中で動かす。
+   音は動画と同じ扱いにする（iPhone は、消音にしていると、ふつうのページの音を鳴らさないため）。
+   映像プログラムは、ふだんの再生ページと同じファイルの並び（build.mjs --meet の出力）。中の fetch('data/…') を、取り込んだファイルの中身に読み替えるだけなので、CGが新しくなっても、この入れ物は直さなくてよい。 */
+window.KRun = (() => {
+  'use strict';
+  const enc = new TextEncoder(), js = o => enc.encode(JSON.stringify(o)).buffer;
+  const HOOK = `<script>(()=>{const H=parent.KRun.now,F=window.fetch;window.PLAYER=H.conf;try{navigator.audioSession.type='playback'}catch{}window.fetch=async(u,o)=>{const s=String(u&&u.url||u);if(/^(blob|data):/.test(s))return F(u,o);const b=await H.read(s.replace(/^\\.\\//,'').split(/[?#]/)[0]);return b?new Response(b):new Response('',{status:404})};addEventListener('error',e=>{if(e.message)H.fail(e.message)});addEventListener('unhandledrejection',e=>H.fail(String(e.reason&&e.reason.message||e.reason)));})()</` + `script>`;
+  /* eng: {zip}、races: [{man, zip}]（同じ組のレース。先頭が始めに開く1つ） */
+  async function start(frame, eng, races, conf, on = {}) {
+    const coats = {}; for (const r of [...races].reverse()) { const c = (await r.zip.json('data/coats.json')) || {}; for (const k in c) coats[k] = k[0] === '_' ? { ...coats[k], ...c[k] } : c[k]; }
+    const order = [...races].sort((a, b) => (a.man.order || 0) - (b.man.order || 0)), made = { 'data/meet.json': js({ title: races[0].man.group || races[0].man.name, races: order.map(r => r.man.meet) }), 'data/coats.json': js(coats) };
+    const host = { conf: { ...conf, open: races[0].man.meet.key }, fail: m => on.fail && on.fail(m), read: async p => { if (made[p]) return made[p].slice(0); for (const r of races) if (r.zip.has(p)) return r.zip.read(p); return eng.zip.read(p); } };
+    KRun.now = host;
+    let html = await eng.zip.text('index.html'); const css = (await eng.zip.text('style.css')).replace(/env\(safe-area-inset-(\w+)\)/g, 'var(--sa-$1,0px)'); /* 枠の中では端末の縁の値が0になるので、外から渡す */
+    const code = {}; for (const m of html.matchAll(/<script src="([^"]+)"><\/script>/g)) code[m[1]] = (await eng.zip.text(m[1])).replace(/<\/script/gi, '<\\/script');
+    html = html.replace('<head>', () => '<head>' + HOOK).replace(/<link rel="stylesheet" href="style\.css">/, () => '<style>' + css + '</style>').replace(/<script src="([^"]+)"><\/script>/g, (_, n) => '<script>' + code[n] + '\n<\/script>');
+    frame.srcdoc = html;
+    const t0 = performance.now(); for (;;) { const w = frame.contentWindow, v = w && w.viewer; if (v && v.race) return v; const e = w && w.document && w.document.getElementById('wait'); if (e && /^表示できませんでした/.test(e.textContent)) throw new Error(e.textContent); if (performance.now() - t0 > 90000) throw new Error('映像の準備が終わりませんでした。'); if (!frame.isConnected) throw new Error('閉じました'); await new Promise(ok => setTimeout(ok, 60)); }
+  }
+  /* 描く資源を返してから枠を外す（外すだけだと、次のレースを開いた時に、前の映像の分のメモリがしばらく残る） */
+  function stop(frame) { try { const v = frame.contentWindow.viewer; if (v) { if (v.link.playing) v.link.play(false); if (v.audio && v.audio.ctx) v.audio.ctx.close().catch(() => {}); v.gl.dispose(); v.gl.forceContextLoss(); } } catch { /* 途中で閉じた時 */ } frame.remove(); KRun.now = null; }
+  const LEVELS = [['hi', '高精細', { max: 3, fixed: true, light: false }], ['std', '標準', { max: 2, fixed: true, light: false }], ['lite', '軽い', { max: 1, fixed: true, light: true }]], CONF = { auto: {}, ...Object.fromEntries(LEVELS.map(l => [l[0], l[2]])) };
+  /* この端末で、いちばん描く物が多い所（残り400mあたり。シネマがあればシネマのカメラ）を画質ごとに数秒ずつ動かし、1秒に何コマ出たかを数える。
+     カメラなどの好みは、測る前の物に戻す */
+  const prefs = () => { try { return Object.keys(localStorage).filter(k => k.startsWith('raceviewer.')).map(k => [k, localStorage.getItem(k)]); } catch { return null; } }, back = P => { if (!P) return; for (const [k] of prefs()) localStorage.removeItem(k); for (const [k, v] of P) localStorage.setItem(k, v); };
+  async function measure(frame, v, say, sec = 4) {
+    const w = frame.contentWindow, out = []; if ([...w.document.querySelectorAll('#cams button')].some(b => b.textContent === 'シネマ')) v.cam('cinema'); if (v.audio) v.audio.on = false; let was = 0;
+    for (const [id, name, q] of LEVELS) {
+      const ratio = v.quality(q); if (id !== 'lite' && ratio === was) { out.push({ id, name, same: true }); continue; } was = ratio; say(name + 'を測っています');
+      v.link.speed(1); v.seek(Math.max(5, v.race.result[0].time - 25)); v.link.play(true);
+      const d = await new Promise(ok => { const a = []; let p = 0, t0 = 0; const f = n => { if (!t0) t0 = n; if (n - t0 > 900 && p) a.push(n - p); p = n; if (n - t0 < 900 + sec * 1000) w.requestAnimationFrame(f); else ok(a); }; w.requestAnimationFrame(f); }); v.link.play(false);
+      const s = [...d].sort((x, y) => x - y), sum = d.reduce((x, y) => x + y, 0), c = v.gl.domElement; out.push({ id, name, fps: d.length * 1000 / sum, slow: 1000 / s[Math.floor(s.length * .95)], drop: d.filter(x => x > 34).length / d.length, px: c.width + '×' + c.height });
+    }
+    const good = out.find(o => !o.same && o.fps >= 50 && o.drop < .05); return { rows: out, best: good ? good.id : out.find(o => !o.same && o.fps >= 27) ? 'auto' : 'lite', hit: !!good };
+  }
+  return { now: null, start, stop, measure, prefs, back, LEVELS, CONF };
+})();
+</script>
+<script>/* 画面: レースの一覧、ファイルの取り込み、設定 */
+(() => {
+  'use strict';
+  const $ = i => document.getElementById(i), el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x !== undefined) e.textContent = x; return e; };
+  const API = 1, LS = { get: k => { try { return localStorage.getItem('rp.' + k); } catch { return null; } }, set: (k, v) => { try { if (v == null) localStorage.removeItem('rp.' + k); else localStorage.setItem('rp.' + k, v); } catch { /* 覚えられない環境 */ } } };
+  const MB = n => (n / 1048576 < 10 ? (n / 1048576).toFixed(1) : Math.round(n / 1048576)) + 'MB', CAP = ['', '#f6f4ee', '#26282b', '#d8322f', '#2761c4', '#f2d32b', '#2c8a46', '#ef8425', '#f2a0bd'];
+  const IOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), ALONE = navigator.standalone === true || matchMedia('(display-mode: standalone),(display-mode: fullscreen)').matches;
+  let races = [], engines = [], box = null, busy = false;
+
+  const say = (m, bad) => { $('msg').hidden = !m; $('msg').textContent = m || ''; $('msg').classList.toggle('bad', !!bad); if (m) $('msg').scrollIntoView({ block: 'nearest' }); };
+  const wait = (m, cls = '') => { $('wait').hidden = !m; $('wait').className = cls; $('wmsg').textContent = m || ''; };
+  const engine = () => engines.find(e => e.man.build === LS.get('engine')) || engines[0]; // engines は新しい順
+
+  /* ---- 取り込み ---- */
+  /* 送れる大きさに分けたファイル（〈名前〉_分割1of5.keiba）は、そろった所でつなぐ。何回かに分けて選んでもよい */
+  const held = {};
+  function join(files) {
+    const out = []; for (const f of files) { const m = f.name.normalize('NFC').match(/^(.+)_分割(\d+)of(\d+)/); if (!m) { out.push(f); continue; } const k = m[1] + '/' + m[3], g = held[k] = held[k] || { name: m[1] + '.keiba', k, n: +m[3], parts: {} }; g.parts[+m[2]] = f; if (!out.includes(g)) out.push(g); }
+    return out;
+  }
+  const whole = g => { if (!g.parts) return g; const P = Array.from({ length: g.n }, (_, i) => g.parts[i + 1]), no = P.flatMap((p, i) => (p ? [] : [i + 1])); if (no.length) throw KZip.bad('「' + g.name + '」は' + g.n + '個に分けたファイルです。続けて、' + no.join('・') + '番目も選んでください。'); delete held[g.k]; return Object.assign(new Blob(P), { name: g.name }); };
+  async function take(files) {
+    if (busy || !files.length) return; busy = true; const ok = []; let err = '';
+    for (const q of join(files)) { let f = q; try {
+      f = whole(q); say('「' + f.name + '」を確かめています'); const z = await KZip.open(f), man = await z.json('player.json').catch(() => null);
+      if (!man || man.format !== 'race-player-pack') throw KZip.bad('「' + f.name + '」は、このアプリのデータではありません。名前の終わりが .keiba のファイルを選んでください。');
+      if (man.api > API) throw KZip.bad('「' + man.name + '」は、新しいアプリ用のデータです。先にアプリを新しくしてください。');
+      await z.check(x => say('「' + man.name + '」を確かめています ' + Math.round(x * 100) + '%'));
+      const id = man.kind === 'engine' ? 'engine@' + man.build : 'race@' + man.id, had = (await KStore.all()).some(p => p.id === id);
+      await KStore.put({ id, man, blob: new Blob([f], { type: 'application/zip' }), at: Date.now() });
+      if (man.kind === 'engine') LS.set('engine', null);
+      ok.push('「' + man.name + '」を' + (had || (man.kind === 'engine' && engines.length) ? '新しくしました' : '入れました'));
+    } catch (e) { console.error(e); err = e.kp ? e.message : /quota/i.test(e.name + e.message) ? '端末の空きが足りず、保存できませんでした。使わないレースを消してから、もう一度お試しください。' : '「' + f.name + '」を読み込めませんでした。' + e.message; } }
+    if (ok.length) { await KStore.persist(); }
+    busy = false; await refresh(); await tidy(); say([...ok, err].filter(Boolean).join('。') || '', !!err);
+  }
+  /* 映像プログラムは新しい3つだけを残す（前の版へ戻せるように） */
+  async function tidy() { const e = (await KStore.all()).filter(p => p.man.kind === 'engine').sort((a, b) => (a.man.build < b.man.build ? 1 : -1)); for (const p of e.slice(3)) await KStore.del(p.id); if (e.length > 3) await refresh(); }
+
+  /* ---- 一覧 ---- */
+  let inner = null; /* 始めから入っている映像プログラム（PC版の1つのファイルにだけある） */
+  async function builtin() { const s = $('engine64'); if (!s || inner) return inner; const b = atob(s.textContent.trim()), u = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) u[i] = b.charCodeAt(i); s.remove(); const blob = new Blob([u]); inner = { id: 'builtin', man: await (await KZip.open(blob)).json('player.json'), blob }; return inner; }
+  async function refresh() {
+    const all = await KStore.all(), b = await builtin(); engines = all.filter(p => p.man.kind === 'engine'); if (b && !engines.some(e => e.man.build === b.man.build)) engines.push(b); engines.sort((x, y) => (x.man.build < y.man.build ? 1 : -1));
+    races = all.filter(p => p.man.kind === 'race').sort((x, y) => (x.man.date < y.man.date ? 1 : x.man.date > y.man.date ? -1 : (x.man.order || 0) - (y.man.order || 0))); show();
+  }
+  function show() {
+    const L = $('list'); L.replaceChildren(...races.map(card));
+    if (!engines.length) L.prepend(note('映像プログラムがまだ入っていません', '「映像プログラム」という名前の .keiba ファイルを、上の「データを開く」から選んでください。1度入れれば、次からは要りません。'));
+    if (!races.length) L.append(note('レースがまだありません', '受け取ったレースデータ（.keiba）を、上の「データを開く」から選んでください。2つ以上をまとめて選べます。1度入れたレースは、通信なしで見られます。'));
+    const E = engine(), q = LS.get('q') || 'auto'; $('q').replaceChildren(...[['auto', '自動'], ...KRun.LEVELS].map(([k, n]) => { const b = el('button', '', n); b.type = 'button'; b.setAttribute('aria-pressed', k === q); b.onclick = () => { LS.set('q', k); show(); }; return b; }));
+    $('qnote').textContent = { auto: '重い時だけ、自動で細かさを下げます。', hi: '画面の細かさいっぱいで描きます。電池の減りと発熱が増えます。', std: '自動で下げず、いつも同じ細かさで描きます。', lite: '細かさと影を減らして、軽く動かします。' }[q];
+    $('measure').disabled = !E || !races.length;
+    $('eng').replaceChildren(new Option(E ? '自動（いちばん新しい版）' : 'まだ入っていません', ''), ...engines.map(e => new Option(e.man.build + ' 版', e.man.build))); $('eng').value = LS.get('engine') && E ? E.man.build : ''; $('enote').textContent = E ? '使っている版: ' + E.man.build + (E.man.note ? '（' + E.man.note + '）' : '') : '';
+    offline();
+    const sum = [...races, ...engines.filter(e => e !== inner)].reduce((a, p) => a + p.blob.size, 0); KStore.persisted().then(p => { $('snote').textContent = KStore.kept ? '使っている容量 ' + MB(sum) + '。' + (p ? 'この端末に残し続ける設定になっています。' : IOS && !ALONE ? 'Safari のままだと、しばらく使わない間に消える事があります。ホーム画面に追加して使ってください。' : '端末の空きが少なくなると消える事があります。元のファイルは残しておいてください。') : 'この開き方では保存できないため、閉じるとレースが消えます。'; });
+  }
+  /* 電波の無い所へ出かける前に、要る物が全部この端末にあるかを見せる */
+  async function offline() {
+    const web = !!window.RP_SW, no = [], scr = !web || (await caches.match('./', { ignoreSearch: true }).catch(() => null)), B = $('off');
+    if (web && IOS && !ALONE) no.push('ホーム画面に追加し、そのアイコンから開いた方に、データを入れてください'); else { if (!KStore.kept) no.push('この開き方では、端末に保存できません'); if (!scr) no.push('画面の保存が終わっていません。電波のある所で、少し待つか開き直してください'); if (!engine()) no.push('映像プログラムが入っていません'); if (!races.length) no.push('レースデータが入っていません'); }
+    B.className = no.length ? '' : 'ok'; B.replaceChildren(el('b', '', no.length ? '電波のない所で見る準備が、まだです' : '電波のない所でも見られます'), no.length ? no.join('。') + '。' : '入っているレース: ' + races.map(r => r.man.name).join('、') + '。' + (web ? '出かける前に、機内モードにして1度再生すると確かめられます。' : '')); B.hidden = false;
+  }
+  const note = (a, b) => { const e = el('div', 'none'); e.append(el('b', '', a), b); return e; };
+  function card(r) {
+    const m = r.man, d = el('article', 'race'), g = el('button', 'go'), t = el('div'), c = el('canvas'); g.type = 'button'; t.append(el('span', 'gp', [m.group, m.day].filter(Boolean).join('　')), el('h3', '', m.name), el('p', 'cond', m.cond), el('p', 'sub', m.heads + '頭　模擬' + m.runs + '回')); if (m.badge) t.append(el('span', 'tag', m.badge));
+    const caps = el('div', 'caps'); caps.setAttribute('aria-hidden', 'true'); for (const w of m.waku || []) { const i = el('i'); i.style.background = CAP[w] || '#999'; caps.append(i); } g.append(t, c, caps); g.setAttribute('aria-label', m.name + 'を見る'); g.onclick = () => play(r);
+    const x = el('button', 'del', '消す'); x.type = 'button'; x.setAttribute('aria-label', m.name + 'を一覧から消す'); x.onclick = async () => { if (x.dataset.sure) { await KStore.del(r.id); await refresh(); say('「' + m.name + '」を消しました'); } else { x.dataset.sure = 1; x.textContent = '本当に消す'; setTimeout(() => { if (x.isConnected) { delete x.dataset.sure; x.textContent = '消す'; } }, 4000); } };
+    d.append(g, x); requestAnimationFrame(() => course(c, m)); return d;
+  }
+  /* コースの形（上から見た線）。黄色い点が決勝線、白い点が発走 */
+  function course(c, m) { const P = m.shape; if (!P) return; const k = Math.min(3, devicePixelRatio || 1), W = 132, H = 118, g = c.getContext('2d'); c.width = W * k; c.height = H * k; g.scale(k, k); const X = P.map(p => p[0]), Y = P.map(p => p[1]), x0 = Math.min(...X), x1 = Math.max(...X), y0 = Math.min(...Y), y1 = Math.max(...Y), s = Math.min((W - 26) / (x1 - x0), (H - 26) / (y1 - y0)), f = p => [W / 2 + (p[0] - (x0 + x1) / 2) * s, H / 2 - (p[1] - (y0 + y1) / 2) * s], line = (w, col) => { g.lineWidth = w; g.strokeStyle = col; g.lineJoin = g.lineCap = 'round'; g.beginPath(); P.forEach((p, i) => g[i ? 'lineTo' : 'moveTo'](...f(p))); g.stroke(); }; line(10, '#f4f2e8'); line(7.5, '#3f9a4c'); const dot = (p, col) => { g.fillStyle = col; g.beginPath(); g.arc(...f(p), 5.5, 0, 7); g.fill(); g.lineWidth = 1.5; g.strokeStyle = '#14211b'; g.stroke(); }; dot(P[0], '#fff'); dot(P[P.length - 1], '#ffe14d'); }
+
+  /* ---- 再生 ---- */
+  let lastErr = '';
+  async function open(r, conf, thin) {
+    const E = engine(); if (!E) { say('先に「映像プログラム」の .keiba ファイルを入れてください。', true); return null; }
+    $('home').hidden = true; $('play').hidden = false; wait('「' + r.man.name + '」を準備しています', thin); lastErr = '';
+    const f = box = document.createElement('iframe'); f.allow = 'autoplay *; fullscreen *; screen-wake-lock *'; f.title = r.man.name; $('play').prepend(f); edges();
+    const mates = [r, ...races.filter(q => q !== r && q.man.group && q.man.group === r.man.group)]; const zs = await Promise.all(mates.map(async q => ({ man: q.man, zip: await KZip.open(q.blob) })));
+    const v = await KRun.start(f, { man: E.man, zip: await KZip.open(E.blob) }, zs, { ...conf, home: close }, { fail: m => { if (/ResizeObserver loop/.test(m)) return; lastErr = m; console.warn('映像プログラム:', m); } }); edges(); return v;
+  }
+  async function play(r) {
+    try { LS.set('running', r.man.name); const v = await open(r, KRun.CONF[LS.get('q')] || {}); if (!v) return; wait(''); history.pushState({ rp: 1 }, ''); box.contentWindow.focus(); } catch (e) { if (!box) return; console.error(e); wait('映像を出せませんでした。' + e.message + (lastErr ? '（' + lastErr + '）' : ''), 'err'); }
+  }
+  function close(fromPop) { LS.set('running', null); if (box) KRun.stop(box); box = null; $('play').hidden = true; $('home').hidden = false; wait(''); show(); if (fromPop !== true && history.state && history.state.rp) history.back(); }
+  /* 端末の縁（下の横棒など）の大きさを、枠の中の画面へ渡す */
+  function edges() { try { const s = getComputedStyle(probe), d = box.contentDocument.documentElement.style; d.setProperty('--sa-bottom', s.paddingBottom); for (const k of ['left', 'right', 'top']) d.setProperty('--sa-' + k, '0px'); } catch { /* まだ開いていない */ } }
+  const probe = el('div'); probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-bottom:env(safe-area-inset-bottom)'; document.body.append(probe);
+  addEventListener('resize', () => box && edges()); addEventListener('popstate', () => box && close(true)); $('back').onclick = () => close();
+  /* 見ている最中に落ちた時だけ、次に開いた時に知らせる（裏へ回した時・正しく閉じた時は消しておく） */
+  document.addEventListener('visibilitychange', () => { if (box) LS.set('running', document.hidden ? null : '1'); }); addEventListener('pagehide', () => LS.set('running', null));
+
+  /* ---- 速さを測る ---- */
+  $('measure').onclick = async () => {
+    const r = races[0], P = KRun.prefs(); say(''); let out = null;
+    try { const v = await open(r, { max: 1, fixed: true }, 'thin'); if (!v) return; out = await KRun.measure(box, v, m => wait(m + '（全部で20秒ほど）', 'thin')); } catch (e) { console.error(e); say('測れませんでした。' + e.message, true); }
+    close(); KRun.back(P); if (!out) return; const B = $('mres'), t = el('table'), names = Object.fromEntries([['auto', '自動'], ...KRun.LEVELS]), h = el('tr'); h.append(...['画質', '1秒のコマ数', '遅い時', '描く細かさ'].map(x => el('th', '', x))); t.append(h);
+    for (const o of out.rows) { const q = el('tr'); q.append(el('td', '', o.name), ...(o.same ? [el('td', '', '上と同じ'), el('td'), el('td')] : [el('td', '', o.fps.toFixed(0)), el('td', '', o.slow.toFixed(0)), el('td', '', o.px)])); t.append(q); }
+    const use = el('button', '', '「' + names[out.best] + '」にする'); use.type = 'button'; use.onclick = () => { LS.set('q', out.best); show(); say('画質を「' + names[out.best] + '」にしました'); };
+    const row = el('div', 'r'); row.append(use); B.replaceChildren(t, el('p', '', out.hit ? 'この端末では「' + names[out.best] + '」でなめらかに動きます。' : 'どの画質でも動きが重めです。「' + names[out.best] + '」をおすすめします。'), row); B.hidden = false; B.scrollIntoView({ block: 'center' });
+  };
+
+  /* ---- 入口 ---- */
+  $('file').onchange = e => { const f = [...e.target.files]; e.target.value = ''; take(f); }; $('eng').onchange = e => { LS.set('engine', e.target.value || null); show(); };
+  let depth = 0; const has = e => e.dataTransfer && [...e.dataTransfer.types].includes('Files'); addEventListener('dragenter', e => { if (has(e) && !box) { depth++; $('drop').hidden = false; } }); addEventListener('dragleave', () => { if (--depth <= 0) { depth = 0; $('drop').hidden = true; } }); addEventListener('dragover', e => { if (has(e)) e.preventDefault(); }); addEventListener('drop', e => { if (!has(e)) return; e.preventDefault(); depth = 0; $('drop').hidden = true; if (!box) take([...e.dataTransfer.files]); });
+  if (window.launchQueue) launchQueue.setConsumer(async p => { if (p.files && p.files.length) { await first; take(await Promise.all(p.files.map(h => h.getFile()))); } }); /* PCで .keiba をダブルクリックした時 */
+  const tip = (a, b, n, f) => { const B = $('tip'); B.replaceChildren(el('b', '', a), el('p', '', b)); if (n) { const x = el('button', '', n); x.type = 'button'; x.onclick = f; B.append(x); } B.hidden = false; };
+  const first = refresh().then(() => {
+    const was = LS.get('running'); LS.set('running', null);
+    if (was) tip('前回は、再生の途中で終わりました', '映像が重くて止まった時は、画質を「軽い」にすると動きやすくなります。', '画質を「軽い」にする', () => { LS.set('q', 'lite'); $('tip').hidden = true; show(); });
+    else if (IOS && !ALONE && location.protocol === 'https:') tip('ホーム画面に追加してお使いください', '下の共有ボタン（四角から上向きの矢印）を押し、「ホーム画面に追加」を選びます。次からはアイコンから全画面で開き、通信なしでも見られます。レースデータは、追加した後のアプリの方で開いてください。');
+  }).catch(e => { console.error(e); say('保存した物を読み出せませんでした。' + e.message, true); });
+  addEventListener('beforeinstallprompt', e => { e.preventDefault(); tip('アプリとして入れられます', 'デスクトップのアイコンから、ブラウザの枠なしで開けるようになります。', 'アプリとして入れる', async () => { e.prompt(); await e.userChoice; $('tip').hidden = true; }); });
+  $('ver').textContent = 'アプリ ' + (window.RP_VER || '') + '版'; window.RP = { take, play: id => play(races.find(r => r.man.id === id) || races[0]), close, get box() { return box; }, get races() { return races; }, get engines() { return engines; }, ready: first };
+  if (/^https?:$/.test(location.protocol) && 'serviceWorker' in navigator && window.RP_SW) navigator.serviceWorker.register('sw.js').then(() => navigator.serviceWorker.ready).then(() => first).then(offline).catch(e => console.warn(e));
+})();
+</script>
+</body></html>

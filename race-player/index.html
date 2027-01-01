@@ -62,7 +62,7 @@ footer{margin-top:22px;font-size:13px;color:var(--dim)}#ver{display:block;margin
 <div id="play" hidden><div id="wait"><p id="wmsg"></p><div id="bar"><i></i></div><button id="back" type="button">一覧へ戻る</button></div></div>
 <div id="drop" hidden><p>ここで放すと読み込みます</p></div>
 
-<script>window.RP_VER="2027-01-01e";window.RP_SW=1</script>
+<script>window.RP_VER="2027-01-01f";window.RP_SW=1</script>
 <script>/* ZIP の読み取り（書庫をまるごと開かず、要る所だけを切り出す。30MBのレースデータでも、メモリに載るのは使う分だけ） */
 window.KZip = (() => {
   'use strict';
@@ -261,7 +261,7 @@ window.KRun = (() => {
   const first = refresh().then(() => {
     const was = LS.get('running'); LS.set('running', null);
     if (was) tip('前回は、再生の途中で終わりました', '映像が重くて止まった時は、画質を「軽い」にすると動きやすくなります。', '画質を「軽い」にする', () => { LS.set('q', 'lite'); $('tip').hidden = true; show(); });
-    else if (IOS && !ALONE && location.protocol === 'https:') tip('ホーム画面に追加してお使いください', '下の共有ボタン（四角から上向きの矢印）を押し、「ホーム画面に追加」を選びます。次からはアイコンから全画面で開き、通信なしでも見られます。レースデータは、追加した後のアプリの方で開いてください。');
+    else if (IOS && !ALONE && location.protocol === 'https:') tip('ホーム画面に追加してお使いください', 'アドレス欄の右の「…」→「共有」→「ホーム画面に追加」の順に押します（「共有」は四角から上向きの矢印の印。「Webアプリとして開く」はオンのまま）。次からはアイコンから全画面で開き、電波のない所でも見られます。データは、追加した後のアイコンの方で入れてください。');
   }).catch(e => { console.error(e); say('保存した物を読み出せませんでした。' + e.message, true); });
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); tip('アプリとして入れられます', 'デスクトップのアイコンから、ブラウザの枠なしで開けるようになります。', 'アプリとして入れる', async () => { e.prompt(); await e.userChoice; $('tip').hidden = true; }); });
   $('ver').textContent = 'アプリ ' + (window.RP_VER || '') + '版'; window.RP = { take, play: id => play(races.find(r => r.man.id === id) || races[0]), close, get box() { return box; }, get races() { return races; }, get engines() { return engines; }, ready: first };
